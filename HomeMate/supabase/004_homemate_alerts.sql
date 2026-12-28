@@ -15,7 +15,7 @@ create table if not exists public.hm_alert_rules (
  primary key(owner_id,id)
 );
 alter table public.hm_alert_rules enable row level security;
-revoke all on public.hm_alert_rules from anon,authenticated;
+revoke all on public.hm_alert_rules from public,anon,authenticated;
 grant select,insert,update,delete on public.hm_alert_rules to authenticated;
 do $$ begin
  if not exists(select 1 from pg_policies where schemaname='public' and tablename='hm_alert_rules' and policyname='hm_alert_rules_own') then
@@ -23,7 +23,7 @@ do $$ begin
  end if;
 end $$;
 -- Cap server rules per user as well as in the browser.
-create or replace function public.hm_alert_rule_limit()
+create or replace function hm_private.hm_alert_rule_limit()
 returns trigger language plpgsql security definer set search_path='' as $$
 begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.owner_id::text,0));
@@ -34,10 +34,10 @@ begin
  return new;
 end;
 $$;
-revoke all on function public.hm_alert_rule_limit() from public;
+revoke all on function hm_private.hm_alert_rule_limit() from public, anon, authenticated, service_role;
 drop trigger if exists hm_alert_rule_limit_before_insert on public.hm_alert_rules;
 create trigger hm_alert_rule_limit_before_insert before insert on public.hm_alert_rules
-for each row execute function public.hm_alert_rule_limit();
+for each row execute function hm_private.hm_alert_rule_limit();
 create table if not exists public.hm_alert_events (
  id bigint generated always as identity primary key,
  owner_id uuid not null references auth.users(id) on delete cascade,
@@ -51,17 +51,19 @@ create table if not exists public.hm_alert_events (
  previous_price numeric,
  created_at timestamptz not null default now()
 );
+create index if not exists hm_alert_rules_active_budget on public.hm_alert_rules(budget) where active;
 create index if not exists hm_alert_events_user_date on public.hm_alert_events(owner_id,created_at desc);
 alter table public.hm_alert_events enable row level security;
-revoke all on public.hm_alert_events from anon,authenticated;
+revoke all on public.hm_alert_events from public,anon,authenticated;
 grant select on public.hm_alert_events to authenticated;
+revoke all on sequence public.hm_alert_events_id_seq from public, anon, authenticated;
 do $$ begin
  if not exists(select 1 from pg_policies where schemaname='public' and tablename='hm_alert_events' and policyname='hm_alert_events_own_read') then
   create policy hm_alert_events_own_read on public.hm_alert_events for select to authenticated using ((select auth.uid())=owner_id);
  end if;
 end $$;
 
-create or replace function public.hm_alert_matches(p jsonb, r public.hm_alert_rules)
+create or replace function hm_private.hm_alert_matches(p jsonb, r public.hm_alert_rules)
 returns boolean language plpgsql stable set search_path='' as $$
 begin
  if p is null or jsonb_typeof(p->'price') is distinct from 'number' or jsonb_typeof(p->'area') is distinct from 'number' then return false; end if;
@@ -77,9 +79,9 @@ begin
  return true;
 end;
 $$;
-revoke all on function public.hm_alert_matches(jsonb,public.hm_alert_rules) from public;
+revoke all on function hm_private.hm_alert_matches(jsonb,public.hm_alert_rules) from public, anon, authenticated, service_role;
 
-create or replace function public.hm_catalog_alert_trigger()
+create or replace function hm_private.hm_catalog_alert_trigger()
 returns trigger language plpgsql security definer set search_path='' as $$
 declare r public.hm_alert_rules;
         old_payload jsonb := null;
@@ -93,8 +95,8 @@ begin
  end if;
  if jsonb_typeof(new.payload->'price') is distinct from 'number' then return new; end if;
  for r in select * from public.hm_alert_rules where active and budget >= (new.payload->>'price')::numeric loop
-  if not public.hm_alert_matches(new.payload,r) then continue; end if;
-  if not public.hm_alert_matches(old_payload,r) then kind_text:='new_match';
+  if not hm_private.hm_alert_matches(new.payload,r) then continue; end if;
+  if not hm_private.hm_alert_matches(old_payload,r) then kind_text:='new_match';
   elsif old_price is not null and (new.payload->>'price')::numeric<old_price then kind_text:='price_drop';
   else continue;
   end if;
@@ -104,9 +106,9 @@ begin
  return new;
 end;
 $$;
-revoke all on function public.hm_catalog_alert_trigger() from public;
+revoke all on function hm_private.hm_catalog_alert_trigger() from public, anon, authenticated, service_role;
 -- Recreate only the trigger owned by HomeMate, without modifying catalog data.
 drop trigger if exists hm_catalog_alert_after_write on public.hm_catalog;
 create trigger hm_catalog_alert_after_write after insert or update of payload on public.hm_catalog
-for each row execute function public.hm_catalog_alert_trigger();
+for each row execute function hm_private.hm_catalog_alert_trigger();
 commit;

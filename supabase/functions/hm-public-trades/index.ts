@@ -15,7 +15,7 @@ Deno.serve(async (req: Request) => {
  if(req.method!=="POST")return send({error:"POST 요청만 허용"},405);
  const auth=req.headers.get("Authorization")||"";
  if(!/^Bearer \S+$/.test(auth))return send({error:"로그인 필요"},401);
- if(!url||!anon||!key)return send({error:"공공 API 서비스 키 또는 서버 환경 미설정"},503);
+ if(!url||!anon)return send({error:"서버 환경 미설정"},503);
  try {
   const raw=await req.text();
   if(raw.length>1000)return send({error:"잘못된 요청"},400);
@@ -25,6 +25,7 @@ Deno.serve(async (req: Request) => {
   const rpc=async(name:string)=>fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{"Authorization":auth,apikey:anon,"Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(10000)});
   const admin=await rpc("hm_is_admin");
   if(!admin.ok||await admin.json()!==true)return send({error:"HomeMate 관리자 인증 필요"},403);
+  if(!key)return send({error:"공공 API 서비스 키 미설정"},503);
   const quota=await rpc("hm_take_trade_quota");
   if(!quota.ok||await quota.json()!==true)return send({error:"일일 조회 한도에 도달했거나 설정을 확인해야 합니다."},429);
   const query=new URLSearchParams({serviceKey:key,LAWD_CD:lawdCd,DEAL_YMD:month,pageNo:String(page),numOfRows:"500"});

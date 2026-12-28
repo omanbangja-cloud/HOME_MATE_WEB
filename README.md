@@ -23,6 +23,11 @@
 - 로컬: web/index.html 직접 열거나 python -m http.server 8080 --directory web. 외부 연결이 없더라도 예시/로컬 자료 탐색 가능.
 
 ## 공용 Supabase 초기 설정
+- 2026-12-28 운영 SHOP_MATE 프로젝트에 002~004 통합 마이그레이션 적용 완료 (20261228074026, homemate_v2_backend_and_alerts). 기존 프로젝트의 001 테이블은 유지하고 5개 테이블을 추가했다. 운영 프로젝트에서는 001~004를 다시 수동 실행할 필요 없음.
+- hm_private 내부 함수는 Data API에 공개하지 않으며, public RPC는 security invoker로 연결. 모든 HomeMate 테이블 RLS 활성화.
+- 운영 DB에서 관리자/일반 사용자 권한, 타 사용자 알림 격리, 신규 매물 및 가격 하락 서버 이벤트를 롤백 테스트로 확인. 관리자 계정 영구 부여 여부는 관리자가 별도 승인·확인.
+- hm-public-trades 서버 함수 v1 배포 완료(JWT 검증 활성화). 실거래 자료 호출에는 별도 공공 API 서비스 키 등록 필요. Google OAuth 리디렉션 설정 및 실제 브라우저 로그인 검증은 별도로 확인.
+- 다음은 새 환경 또는 복구 환경 초기 설치 절차다.
 1. 처음인 경우 supabase/001_homemate.sql 실행 (이미 v1 설치했으면 생략).
 2. supabase/003_homemate_v2.sql 실행 (hm_dataset, hm_admin_users, 실거래 API 한도/권한, 기존 hm_catalog 관리자 쓰기 권한).
 3. supabase/004_homemate_alerts.sql 실행 (서버 알림 조건, 이벤트, hm_catalog에만 적용되는 트리거).
@@ -63,4 +68,5 @@ node tests/advanced-unit.cjs
 node tests/render-smoke.cjs
 세 번째는 mock DOM 렌더 경로 검사이며 실제 브라우저 테스트가 아님.
 tests/smoke.cjs는 설치된 Chromium/Playwright와 로컬 HTTP 서버에서 실행할 UI 테스트.
-제작 환경에는 실행 가능한 Chromium이 없고, Supabase 운영 권한/API 키도 없어 실제 브라우저 화면, OAuth, 운영 SQL/RLS, Edge Function 및 Cloudflare 최종 배포는 별도 확인 필요.
+tests/db-rollback-smoke.sql: 기존 인증 계정이 2개 이상 있는 테스트/검토 환경에서 관리자 권한, RLS 격리, 알림 트리거를 확인한다. 임시 관리자·규칙·매물·이벤트는 예외 서브트랜잭션으로 롤백된다(이벤트 ID 시퀀스에 빈 번호가 생길 수 있음).
+운영 DB 마이그레이션/권한·알림 롤백 테스트, Edge Function 배포 및 기존 웹 커밋의 Cloudflare 빌드 성공 확인. 실제 브라우저 화면·OAuth·공공 API 서비스 키를 이용한 외부 조회는 아직 미검증.
