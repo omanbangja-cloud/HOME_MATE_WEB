@@ -1,0 +1,8 @@
+{
+  "name": "home-mate-web",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./web"
+  },
+  "workers_dev": true
+}

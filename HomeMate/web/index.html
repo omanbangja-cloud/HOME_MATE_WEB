@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#163c36"><title>HomeMate | 우리집 찾기</title>
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a href="#search" class="brand" aria-label="HomeMate 홈"><span class="brandmark">⌂</span><span>HomeMate<small>우리집 찾기</small></span></a>
+  <div class="head-right"><span class="connection" id="conn">● 로컬 모드</span><button class="btn subtle" id="login">Google 로그인</button><button class="btn subtle hidden" id="logout">로그아웃</button></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+ <div class="side-label">내 집 찾기</div>
+ <nav aria-label="서비스 메뉴" id="nav">
+ <button data-page="search" class="active"><span>⌕</span>맞춤 집 찾기</button>
+ <button data-page="watch"><span>♡</span>관심 부동산 <b id="watchCount">0</b></button>
+ <button data-page="compare"><span>⇄</span>아파트 비교 <b id="compareCount">0</b></button>
+ <button data-page="visit"><span>✓</span>임장 관리</button>
+ <button data-page="guide"><span>?</span>부동산 길잡이</button>
+ <button data-page="settings"><span>⚙</span>데이터 · 설정</button>
+ </nav>
+ <div class="side-footer">HOME MATE <span>v1.0.1</span><small>주택 선택을 돕는 도구 · PC 웹</small></div>
+</aside>
+<main id="main" tabindex="-1"></main>
+</div>
+<dialog id="detail"><div id="detailBody"></div><button id="detailClose" class="btn">닫기</button></dialog>
+<div role="status" id="toast" class="toast"></div>
+<template id="searchTemplate">
+<section class="hero"><div><p class="eyebrow">맞춤 부동산 탐색</p><h1>우리 가족에게 맞는 집을 찾아보세요.</h1><p>어떤 집이 좋은지부터 어렵다면, 가족 상황에 맞는 기준으로 시작하세요.</p></div><div class="hero-note"><span>기본 조건은 추천값</span><strong>언제든 수정할 수 있어요</strong></div></section>
+<div class="section-heading"><div><h2>어떤 집을 찾고 계신가요?</h2><p>유형을 선택하면 검색 기준과 평가 비중이 자동 설정됩니다.</p></div></div>
+<div id="presets" class="presets"></div>
+<div class="workarea">
+<section class="filters panel"><div class="panel-head"><h2>검색 조건</h2><button class="link" id="reset">추천값 초기화</button></div>
+<form id="filters">
+<label class="field">희망 지역 <input id="regions" name="regions" placeholder="예: 양천구, 강서구"><small>쉼표로 여러 지역 입력 · 비우면 전체</small></label>
+<div class="fieldgrid"><label class="field">최대 비교 가격 (억원)<input name="budget" type="number" min="0.1" max="300" step="0.1" required></label><label class="field">최소 공급면적 (평)<input name="area" type="number" min="0" max="150" required></label></div>
+<div class="fieldgrid"><label class="field">최소 세대수<select name="units"><option value="0">제한 없음</option><option value="300">300세대</option><option value="500">500세대</option><option value="1000">1,000세대</option><option value="2000">2,000세대</option></select></label><label class="field">초등학교 도보<select name="school"><option value="0">제한 없음</option><option value="5">5분 이내</option><option value="10">10분 이내</option><option value="15">15분 이내</option></select></label></div>
+<fieldset><legend>매물 종류</legend><div class="checkrow" id="types"></div></fieldset>
+<fieldset><legend>조건의 적용 방식</legend><label class="check"><input type="checkbox" name="strictSchool"> 학교 거리 초과·미확인 제외</label><label class="check"><input type="checkbox" name="strictUnits"> 세대수 기준 미달·미확인 제외</label><small>예산·면적·지역·매물 종류는 필수 필터입니다. 다른 조건은 체크하면 필수, 해제하면 추천 기준으로 적용됩니다.</small></fieldset>
+<div class="hint" id="presetHint"></div>
+<button class="btn primary full" type="submit">조건 적용 및 추천 보기</button>
+<button type="button" class="btn full" id="saveFilters">검색 조건 저장</button>
+</form>
+</section>
+<section class="results">
+<div class="panel result-top"><div><span id="modeBadge" class="badge demo">예시 데이터</span><h2 id="resultTitle">맞춤 추천 아파트</h2><p id="resultInfo"></p></div><div class="sortbox"><label for="sort">정렬</label><select id="sort"><option value="fit">맞춤 적합도</option><option value="price">비교 가격 낮은 순</option><option value="units">세대수 많은 순</option><option value="school">학교 거리 가까운 순</option></select></div></div>
+<div id="results"></div>
+<div class="notice"><strong>정보 확인 안내</strong><p>가격과 적합도는 참고용입니다. 경매 최저입찰가는 실제 취득가가 아니며, 학교 배정과 통학로·권리관계는 반드시 원자료로 확인하세요.</p></div>
+</section>
+</div>
+</template>
+</body></html>
