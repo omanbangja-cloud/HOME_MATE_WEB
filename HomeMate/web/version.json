@@ -1,0 +1,7 @@
+{
+  "project": "HomeMate",
+  "version": "2.0.0",
+  "deployment": "cloudflare-workers",
+  "worker": "home-mate-web",
+  "releaseDate": "2026-12-28"
+}

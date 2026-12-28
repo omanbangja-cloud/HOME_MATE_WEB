@@ -45,6 +45,22 @@ const assert = require("node:assert/strict");
   await p.locator("#filters [name=strictSchool]").check();
   await p.locator("#filters button[type=submit]").click();
   assert.equal(await p.locator(".property").count(),0,"unknown school excluded with strict filter");
+  await p.locator("[data-page=data]").click();
+  await p.locator("[data-adv-mode=demo]").click();
+  for(const [route,title] of [["complexes","아파트 단지 탐색"],["trades","실거래가 추이"],["region","지역 비교"],["school","학교 · 통학 분석"],["map","지도 탐색"],["deals","급매 후보 비교"],["auctions","경매 · 공매 탐색"],["funding","매수 자금 계산기"],["alerts","맞춤 알림"],["data","데이터 관리 · 연동"]]){
+    await p.locator("[data-page="+route+"]").click();
+    await p.getByRole("heading",{name:title,exact:true}).waitFor();
+  }
+  await p.locator("[data-page=funding]").click();
+  await p.locator("#fundForm [name=price]").fill("8");
+  await p.locator("#fundForm [name=cash]").fill("2");
+  await p.locator("#fundForm [name=loan]").fill("5");
+  await p.locator("#fundForm [name=rate]").fill("0");
+  await p.locator("#fundForm button[type=submit]").click();
+  assert.match(await p.locator("#fundOutput").innerText(),/부족액/);
+  await p.locator("[data-page=auctions]").click();
+  assert.match(await p.locator("#auctionCalcOut").innerText(),/총 비용 미확정/);
+  await p.locator("[data-page=search]").click();
   await p.setViewportSize({width:768,height:1024});
   await p.screenshot({path:"/tmp/homemate-mobile.png",fullPage:true});
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);

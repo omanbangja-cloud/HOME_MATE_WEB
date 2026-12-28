@@ -6,7 +6,9 @@
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="advanced-core.js" defer></script>
 <script src="app.js" defer></script>
+<script src="advanced.js" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -18,13 +20,25 @@
  <div class="side-label">내 집 찾기</div>
  <nav aria-label="서비스 메뉴" id="nav">
  <button data-page="search" class="active"><span>⌕</span>맞춤 집 찾기</button>
+ <div class="nav-group">시장 탐색</div>
+ <button data-page="complexes"><span>▤</span>아파트 단지</button>
+ <button data-page="trades"><span>⌁</span>실거래가 추이</button>
+ <button data-page="region"><span>◉</span>지역 비교</button>
+ <button data-page="school"><span>♧</span>학교 · 통학</button>
+ <button data-page="map"><span>⌖</span>지도 탐색</button>
+ <button data-page="deals"><span>↘</span>급매 후보</button>
+ <button data-page="auctions"><span>⚖</span>경매 · 공매</button>
+ <div class="nav-group">내 집 준비</div>
+ <button data-page="funding"><span>₩</span>자금 계산</button>
+ <button data-page="alerts"><span>♧</span>맞춤 알림</button>
  <button data-page="watch"><span>♡</span>관심 부동산 <b id="watchCount">0</b></button>
  <button data-page="compare"><span>⇄</span>아파트 비교 <b id="compareCount">0</b></button>
  <button data-page="visit"><span>✓</span>임장 관리</button>
  <button data-page="guide"><span>?</span>부동산 길잡이</button>
+ <button data-page="data"><span>▦</span>데이터 관리</button>
  <button data-page="settings"><span>⚙</span>데이터 · 설정</button>
  </nav>
- <div class="side-footer">HOME MATE <span>v1.0.1</span><small>주택 선택을 돕는 도구 · PC 웹</small></div>
+ <div class="side-footer">HOME MATE <span>v2.0.0</span><small>주택 선택을 돕는 도구 · PC 웹</small></div>
 </aside>
 <main id="main" tabindex="-1"></main>
 </div>

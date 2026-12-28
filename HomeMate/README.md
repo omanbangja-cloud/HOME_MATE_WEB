@@ -1,77 +1,66 @@
-# HomeMate 우리집 찾기 v1.0.1 (Cloudflare Worker)
-PC 웹 우선 · 독립 프로젝트 · 2026-12-28
+# HomeMate 우리집 찾기 v2.0.0 — PC 웹
+2026-12-28 · Cloudflare Workers · 기존 SHOP-MATE Supabase · AI API 미사용
 
-## 인프라
-- Cloudflare Worker: home-mate-web
-- GitHub: omanbangja-cloud/HOME_MATE_WEB, main 브랜치 (사용자 화면에서 연동 확인, 최종 배포 성공 미확인).
-- 예상 운영 주소: https://home-mate-web.omanbangja.workers.dev/ (Cloudflare 도메인 탭에서 확인).
-- 기존 SHOP-MATE Supabase 프로젝트, Google 인증 재사용. 기존 쇼핑 데이터 및 다른 Worker에는 변경 없음.
-- 별도 Spring 서버, APK, AI API는 사용하지 않습니다.
-- HomeMate 인증 세션 저장 키를 분리하여 SHOP-MATE 세션을 보호합니다.
-- v1.0.0의 기능 및 브라우저 로컬 저장 형식은 유지합니다.
+## 통합 패치
+- 기존 8 사용자 유형, 맞춤 검색, 추천 가중치, 관심, 비교, 임장, Google 인증 및 개인 설정 유지. 기존 로컬 저장 키 유지.
+- 신규 메뉴 10개: 아파트 단지, 신고 실거래가, 지역 비교, 학교·통학, 지도, 급매 후보, 경매·공매, 자금 계산, 맞춤 알림, 데이터 관리.
+- 매물·실거래·단지·학교 자료 분리. 가상 자료, 직접 제공 자료, 공용 DB 모드 구분.
+- 실거래 해제 표시 제외, 월별 중위가격·건수, 단지/전용면적 필터. 실거래 기록은 현재 매물이나 호가가 아님.
+- 급매 가격 차이는 비교 가격·출처·일자·유형·양쪽 전용면적(차이 3m² 이내) 확인 시만 표시. 동일 단지/층/수리 등 원자료 별도 확인.
+- 경매 최저입찰가와 실제 총 비용 분리. 입찰 비용·확인 체크리스트, 인수비용 미확인이면 총 비용 미확정. 법률 안전 판정 또는 낙찰가 추천 없음.
+- 자금 계산: 현금, 대출·금리·기간·사용자 입력 기타비용에 따른 원리금 균등 가정. 세금/규제/대출 승인/공식 DSR을 계산하지 않음.
+- JSON·UTF-8 CSV 데이터 등록, 국토부 거래 XML/실거래 API 어댑터, 출처 링크, 처리 로그, 데이터 내보내기.
+- 확인된 좌표로 Leaflet/OpenStreetMap 지도 표시, 주소 기반 외부 지도. 좌표 자동 지오코딩, 통학 경로 및 학교 배정 자동 판정 없음. 타일 정책 준수, 일괄 다운로드 없음, 최대 500핀.
+- 로컬 알림은 현재 자료 검사; 서버 알림은 공용 DB 신규/가격 하락 시 기록(004 SQL과 서버 조건 등록 필요). 푸시·SMS·메일 미연동.
+- 관리자 공개 데이터 조회·등록/갱신 권한 분리. 개인 설정과 알림은 사용자별 RLS.
 
-## 빠른 실행
-web/index.html을 로컬 브라우저에서 직접 열거나, 압축 해제 폴더에서 `python -m http.server 8080 --directory web` 후 http://localhost:8080/ 실행.
-로그인이나 DB 초기 설치 없이 가상 데이터로 사용 가능합니다. 인터넷 연결 없이도 가상/로컬 자료 검색은 가능하지만 외부 Supabase 연결 모듈과 계정 인증은 인터넷이 필요합니다.
+## GitHub & Cloudflare
+- 저장소 omanbangja-cloud/HOME_MATE_WEB, main.
+- Worker home-mate-web, 예상 주소 https://home-mate-web.omanbangja.workers.dev/
+- 저장소 루트 / 에 wrangler.jsonc와 web/ 위치. Cloudflare 빌드 명령 공란, 배포 명령 npx wrangler deploy.
+- 기존 중복 HomeMate/ 폴더가 있을 경우 이번 패치는 동일 소스를 두 경로에 반영. 운영 권장 루트는 /.
+- 버전 확인: /version.json. GitHub 커밋 후 Cloudflare 대시보드에서 실제 빌드 성공 여부 확인.
+- 로컬: web/index.html 직접 열거나 python -m http.server 8080 --directory web. 외부 연결이 없더라도 예시/로컬 자료 탐색 가능.
 
-## GitHub 연동 Cloudflare 자동 배포
-1. 압축을 해제하고 web/, supabase/, tests/, wrangler.jsonc, README.md가 저장소 루트에 위치하도록 HOME_MATE_WEB main 브랜치에 커밋합니다. 압축파일 자체 또는 통합 상위 폴더를 올리지 않습니다.
-2. Cloudflare home-mate-web > 설정 > 빌드에서 저장소 omanbangja-cloud/HOME_MATE_WEB, 브랜치 main, 루트 /, 빌드 명령 공란, 배포 명령 npx wrangler deploy를 확인합니다.
-3. wrangler.jsonc의 name이 Cloudflare Worker 이름 home-mate-web과 정확히 같아야 합니다. assets.directory는 ./web으로 고정되어 있습니다.
-4. 이 이후 main 브랜치에 새 커밋이 들어오면 Cloudflare 자동 빌드·배포가 시작됩니다.
-5. 기존 GitHub Pages용 .github/workflows/pages.yml은 새 패키지에 포함하지 않았습니다. 기존 저장소에서 그 워크플로가 남아있으면, GitHub Pages 배포를 중지하고 싶을 경우에만 별도로 제거하세요.
-6. 도메인 탭에서 실제 운영 주소를 확인합니다. 예상 주소와 다르면 web/config.js의 appUrl을 실제 HTTPS 주소로 수정합니다.
-7. 이번 작업에서 원격 GitHub 커밋, Cloudflare 배포 실행, OAuth/DB 라이브 검증은 하지 않았습니다.
+## 공용 Supabase 초기 설정
+1. 처음인 경우 supabase/001_homemate.sql 실행 (이미 v1 설치했으면 생략).
+2. supabase/003_homemate_v2.sql 실행 (hm_dataset, hm_admin_users, 실거래 API 한도/권한, 기존 hm_catalog 관리자 쓰기 권한).
+3. supabase/004_homemate_alerts.sql 실행 (서버 알림 조건, 이벤트, hm_catalog에만 적용되는 트리거).
+4. Authentication → URL Configuration → Redirect URLs에 HomeMate의 실제 운영 HTTPS 주소 추가(후행 / 포함). 기존 SHOP-MATE URL과 Site URL 유지.
+5. 실제 Google 로그인 계정 UUID 검증 후 003 하단 주석의 관리자 등록 SQL 실행. 자동 관리자 부여 없음.
+6. 관리자/일반 사용자와 다른 사용자 접근 차단 등 RLS 실제 환경 테스트.
+7. 승인된 원자료를 데이터 관리에서 가져온 후 공용 DB 저장 버튼으로 등록/갱신. 공용 DB에 개인정보 등록 금지.
+8. 공용 DB 모드에서 알림 조건을 등록 후 서버 조건 등록 버튼을 눌러 서버에 저장. 새로운 자료가 등록될 때 서버 알림 이벤트 생성. 기존 자료는 로컬 확인 기능 사용.
 
-## 공용 Supabase 초기 설치
-1. 기존 SHOP MATE Supabase 프로젝트에서 SQL Editor를 열고 supabase/001_homemate.sql을 검토 후 실행합니다.
-2. SQL은 hm_catalog, hm_user_state, hm_releases 세 테이블을 추가합니다. 기존 데이터에 대한 DROP, UPDATE, DELETE 없음. 같은 이름의 테이블이 이미 있다면 충돌 여부를 먼저 점검하세요.
-3. Authentication → URL Configuration → Redirect URLs에 실제 HomeMate 주소(후행 / 포함)를 추가합니다. 기존 Shop Mate URL 및 Site URL은 유지합니다.
-4. 기존 Google OAuth 설정을 그대로 사용합니다. OAuth 인증은 실제 배포 URL에서 테스트합니다.
-5. 실제 운영 주소를 Supabase Redirect URLs에 추가한 뒤 Google 로그인 후 데이터 · 설정 메뉴에서 내 설정 클라우드 저장/불러오기를 시험합니다.
-6. 다른 계정으로 로그인해 상대 홈메이트 설정을 조회할 수 없는지 RLS를 점검합니다.
-7. 사이트와 DB의 라이브 연결은 이 패키지 제작 환경에서 실행하지 않았습니다.
+## 실제 실거래 API 활성화
+공식 API: https://www.data.go.kr/data/15126469/openapi.do
+REST: https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade
+- 데이터포털 API 이용 신청 후 발급 받은 디코딩 방식 서비스 키를 Supabase Edge Function Secrets의 HM_PUBLIC_DATA_SERVICE_KEY에 등록. 비밀 키를 채팅/GitHub/브라우저에 넣지 않음.
+- supabase/functions/hm-public-trades/index.ts 를 Supabase Dashboard 또는 CLI (supabase functions deploy hm-public-trades)로 독립 함수 배포. 기존 Shop-mate 함수에 변경 없음.
+- 사용자 JWT와 HomeMate 관리자 여부 확인, KST 날짜 기준 관리자별 20회/일, 페이지당 500건 제한.
+- 데이터 관리에서 법정동 앞 5자리, 동일 지역명, 계약년월 YYYYMM, 페이지 번호 입력. 결과는 로컬에 저장되어 검토 후 공용 DB 등록 가능. 응답 스키마 및 유효 서비스 키는 실제 환경에서 검증 필요. API 고유 거래 ID 부재 시 동일 거래 식별은 근사치.
+- 공식 API XML 파일도 실거래 유형으로 등록 가능 (지역 코드·지역명·기준일 입력).
+- 법정동 코드 https://www.code.go.kr/ ; K-apt 단지 자료 https://www.data.go.kr/data/15073271/fileData.do ; 학교알리미 https://www.schoolinfo.go.kr/
+- K-apt XLSX 자료를 UTF-8 CSV로 저장 후 단지 등록. 단지코드, 단지명, 시도, 시군구, 세대수, 사용승인일, 동수, 총주차대수 지원.
+- 공식 실거래 CSV 일부 항목(시군구, 단지명, 전용면적(㎡), 계약년월, 계약일, 거래금액(만원), 해제사유발생일) 지원. 헤더 첫 줄.
+- 법원경매·온비드·매매 호가: 재사용 허용 자료를 직접 등록. 외부 사이트 무단 크롤링 미구현.
+- 실제 매물/학교 배정/지도 좌표/API 키가 준비되기 전에는 실제 추천을 제공한다고 주장하지 않음.
 
-## 데이터 정책
-- 예시 단지와 가격은 전부 가상이며 실제 매물로 사용하지 않습니다.
-- 기본 화면은 가상 데이터 모드입니다. 데이터·설정 메뉴에서 직접 가져온 자료 또는 공용 DB를 고릅니다.
-- 직접 가져오기: 출처·기준일이 포함된 JSON 배열, 최대 10,000건/5MB. 실제 데이터만 넣으세요.
-- 공용 DB의 hm_catalog에는 재사용 권한이 있는 매물·단지 정보만 저장합니다. 공개 조회 테이블이므로 개인 임차인 정보 등 개인정보는 삽입하지 않습니다.
-- 가격 단위: 억원, 면적 단위: 공급평(전용면적 아님), 거리: 실제 도보 분. 모르는 도보 거리는 null.
-- 경매/공매 가격은 최저입찰가로만 취급합니다. 가격 관련 적합도 점수에 경매/공매를 적용하지 않습니다. 권리관계와 총 취득비용은 별도 원자료 확인이 필요합니다.
-- 자동 실거래가·실시간 호가·법원경매 API 수집, 실제 통학구역 연동 및 내장 지도는 아직 미구현. 주소가 있는 데이터는 상세에서 외부 지도 링크 사용 가능.
-- 적합도 = 확인된 항목의 점수 가중평균, 자료 확인율 = 확인된 항목 비중의 합 / 전체 비중. 정렬은 미확인 가중치를 포함하는 보수적인 계산으로 적용. 이 점수는 수익률, 시세 적정성, 학군의 질, 법률적 안전성 평가가 아닙니다.
-- 클라우드 동기화는 사용자가 저장/불러오기 버튼을 누를 때만 수행됩니다. 로컬에서 가져온 매물 자체는 클라우드 개인 설정에 업로드하지 않습니다. 관심·비교·임장 메모는 로그인 후 선택적으로 동기화됩니다.
-- 공개 배포 전에 서비스 운영에 맞는 개인정보처리방침/이용약관 및 실제 연동 점검을 완료하세요.
+## 데이터 형식
+데이터 관리에서 종류별 빈 JSON 서식 다운로드. 출처와 기준일을 필수 기입.
+- 매물: id/name/region/type(일반매매,급매,경매,공매)/price(억원)/area(공급평)/source/asOf. 미확인 거리·시설은 null. 경매 price는 최저입찰가.
+- 실거래: id/name/region/contractDate/exclusiveM2(전용 m²)/price(억원)/source/asOf. cancelled=true는 추이에서 제외.
+- 단지: id/name/region/source/asOf; units/parking/completionDate/schoolWalk 등 선택. 배정 확인은 근거 포함.
+- 학교: id/name/region/source/asOf; level/students/classes/lat/lon 선택.
+- 출처는 데이터 제공자의 실제 자료·기준일; 직접 가져온 자료의 사실 자체를 자동 인증하지 않음.
+- 공개 catalog/dataset에 점유자·임대차 개인정보를 등록하지 않음. 최대 10,000건/종류, 브라우저 저장공간 제한. 초과 시 자료를 줄여 공용 DB로 운용.
+- 내보내기 JSON은 종류별 배열로 분리하여 다시 가져오기 가능.
+- 실제 서비스 공개 전 개인정보처리방침 및 운영 정책, 지도 제공 조건을 확인.
 
-## 예시 JSON 형식
-```json
-[
-  {
-    "id": "원자료의_매물_식별자",
-    "name": "확인된 단지명",
-    "region": "서울 양천구",
-    "price": 8.2,
-    "area": 34,
-    "units": 1850,
-    "school": null,
-    "park": null,
-    "transit": null,
-    "type": "일반매매",
-    "source": "실제 데이터 출처명",
-    "asOf": "2026-12-28",
-    "sourceUrl": "",
-    "address": "",
-    "note": ""
-  }
-]
-```
-위 JSON은 형식만을 보여주는 가상 사례입니다. 정확한 원자료 없이는 실제 목록에 넣지 마세요.
-
-## 다음 단계 (v1.1+)
-국토교통부 실거래 및 공동주택 기본정보 연동, 실제 단지 식별키와 매핑, 학교/통학구역·지도 연동, 허용된 데이터 출처의 경매·공매 연동, 데이터 갱신 로그 및 알림. 별도 서버 없이 필요한 외부 API 키를 Supabase Edge Functions Secrets로 보호하되 SHOP MATE 함수명과 분리합니다.
-
-## 검증 기록
-- Node 문법 검사 및 핵심 함수 단위 테스트: 통과 (tests/unit.cjs).
-- 브라우저 자동 검증 스크립트: tests/smoke.cjs. 제작 환경에는 실행 가능한 Chromium 바이너리가 없어 UI 테스트를 완료하지 못했습니다. 실제 배포 및 OAuth/DB RLS 검증은 미실시입니다.
-- Chromium 및 Playwright 설치 환경에서 로컬 HTTP 서버를 띄운 다음 `node tests/smoke.cjs` 실행. 브라우저 경로가 별도라면 CHROMIUM_PATH 환경변수 설정.
+## 테스트
+node tests/unit.cjs
+node tests/advanced-unit.cjs
+node tests/render-smoke.cjs
+세 번째는 mock DOM 렌더 경로 검사이며 실제 브라우저 테스트가 아님.
+tests/smoke.cjs는 설치된 Chromium/Playwright와 로컬 HTTP 서버에서 실행할 UI 테스트.
+제작 환경에는 실행 가능한 Chromium이 없고, Supabase 운영 권한/API 키도 없어 실제 브라우저 화면, OAuth, 운영 SQL/RLS, Edge Function 및 Cloudflare 최종 배포는 별도 확인 필요.

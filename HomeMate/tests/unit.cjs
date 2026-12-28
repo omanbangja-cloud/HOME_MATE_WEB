@@ -1,7 +1,7 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
 const raw=fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
 const core=raw.slice(0,raw.indexOf('document.addEventListener("click"'));
-const ctx=vm.createContext({console,URL,localStorage:{getItem:()=>null}});
+const ctx=vm.createContext({console,URL,HMCore:require("../web/advanced-core.js"),localStorage:{getItem:()=>null}});
 vm.runInContext(core,ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('DEMO.filter(matching).length'),5);
