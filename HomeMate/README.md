@@ -1,6 +1,16 @@
-# HomeMate 우리집 찾기 v2.0.0 — PC 웹
+# HomeMate 우리집 찾기 v2.1.0 — PC 웹
 2026-12-28 · Cloudflare Workers · 기존 SHOP-MATE Supabase · AI API 미사용
 
+## v2.1.0 공공 API 통합
+- 운영 DB 관리자 인증 확인 완료. 기존 2.0.0 기능과 사용자 데이터 유지.
+- 기존 실거래 API 외 별도 hm-public-data Edge Function: K-apt 시군구 단지목록, 단지 기본·상세, 나이스 초등학교, 온비드 부동산 매각 목록. JWT, HomeMate 관리자 RPC, 고정 HTTPS 주소·파라미터 검증, 20회/일 공통 한도. 외부 응답에서 지정된 항목만 반환. API 요청에 키를 브라우저에서 전달하지 않음.
+- 운영 Supabase Edge Function Secrets: HM_PUBLIC_DATA_SERVICE_KEY (data.go.kr 디코딩 인증키), HM_NEIS_API_KEY (나이스 발급 키). 실제 키는 저장소 또는 채팅으로 전달하지 않음. 신청/승인은 각 서비스별 필요.
+- 실거래 https://www.data.go.kr/data/15126469/openapi.do · 단지목록 https://www.data.go.kr/data/15057332/openapi.do · 단지 기본·상세 https://www.data.go.kr/data/15058453/openapi.do · 온비드 https://www.data.go.kr/data/15157207/openapi.do · 학교 https://open.neis.go.kr/portal/mainPage.do
+- 데이터 관리 하단 통합 조회: 키 설정 확인, 조회 조건, 결과 미리보기 및 로컬 저장/JSON 다운로드. 공용 DB 저장은 기존 관리자 버튼 별도. 단지 코드를 조회 후 기본·상세 조회. 공매는 후보 미리보기 및 JSON 다운로드만 지원(건물면적과 공급면적 혼동 방지).
+- 전국초중등학교위치표준데이터 https://www.data.go.kr/data/15021148/standard.do : CSV 다운로드 후 학교 자료로 가져오기(출처 입력). 학교 ID, 주소·학교급·기준일·좌표 항목 지원. 학교 배정/도보 경로 자동 확정하지 않음.
+- 법원경매·민간 호가: 공식 또는 계약된 데이터의 재사용 권한 확인 필요. 자동 크롤링, 일괄 스케줄링, 실제 외부 데이터 수집은 아직 적용하지 않음.
+- 005_release_2_1_0.sql은 버전 등록만 수행. 외부 조회는 인증키·권한·실제 응답 검증 필요. tests/api-integrations.cjs는 모의 응답 테스트.
+ 
 ## 통합 패치
 - 기존 8 사용자 유형, 맞춤 검색, 추천 가중치, 관심, 비교, 임장, Google 인증 및 개인 설정 유지. 기존 로컬 저장 키 유지.
 - 신규 메뉴 10개: 아파트 단지, 신고 실거래가, 지역 비교, 학교·통학, 지도, 급매 후보, 경매·공매, 자금 계산, 맞춤 알림, 데이터 관리.

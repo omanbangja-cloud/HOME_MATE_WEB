@@ -1,0 +1,27 @@
+const assert=require("node:assert/strict");
+const api=require("../web/api-integrations.js"),core=require("../web/advanced-core.js");
+(async()=>{
+ const a=await import("../supabase/functions/hm-public-data/adapter.mjs");
+ const req=a.makeRequest({service:"complex_list",regionCode:"11470",page:1,endpoint:"https://attacker.invalid",serviceKey:"bad"});
+ assert.equal(req.endpoint,"https://apis.data.go.kr/1613000/AptListService4/getSigunguAptList4");
+ assert.equal(req.params.get("sigunguCode"),"11470");assert.equal(req.params.has("serviceKey"),false);
+ assert.throws(()=>a.makeRequest({service:"__proto__",page:1}));
+ assert.throws(()=>a.makeRequest({service:"onbid",province:"서울특별시",budget:0}));
+ const onbid=a.makeRequest({service:"onbid",province:"서울특별시",district:"양천구",budget:8});
+ assert.equal(onbid.params.get("dspsMthodCd"),"0001");assert.equal(onbid.params.get("lowstBidPrcEnd"),"800000000");
+ const env=body=>({response:{header:{resultCode:"00"},body}});
+ const list=a.projectResponse("complex_list",env({items:[{kaptCode:"A10027875",kaptName:"Synthetic Kapt",secret:"omit"}],totalCount:1}),"2026-12-28","서울특별시 양천구");
+ assert.equal(list.rows.length,1);assert.equal(list.rows[0].secret,undefined);
+ let mapped=api.toDataset(list);let valid=core.normalizeData(mapped.kind,mapped.rows);assert.equal(valid[0].units,null);assert.equal(valid[0].region,"서울특별시 양천구");
+ const basic=a.projectResponse("complex_base",env({item:{kaptCode:"A10027875",kaptName:"Synthetic Kapt",kaptAddr:"서울특별시 양천구 테스트",kaptdaCnt:"1500",kaptDongCnt:10,kaptUsedate:"20190101",ownerPhone:"omit"}}),"2026-12-28");
+ mapped=api.toDataset(basic,valid);valid=core.normalizeData(mapped.kind,mapped.rows);assert.equal(valid[0].units,1500);assert.equal(valid[0].completionDate,"2019-01-01");
+ const detail=a.projectResponse("complex_detail",env({item:{kaptCode:"A10027875",kaptdPcnt:200,kaptdPcntU:1400}}),"2026-12-28");
+ mapped=api.toDataset(detail,valid);const v=core.normalizeData(mapped.kind,mapped.rows);assert.equal(v[0].units,1500);assert.equal(v[0].parking,1600);
+ const neis=a.projectResponse("schools",{schoolInfo:[{head:[{list_total_count:1},{RESULT:{CODE:"INFO-000"}}]},{row:[{SD_SCHUL_CODE:"999",ATPT_OFCDC_SC_CODE:"B10",SCHUL_NM:"테스트초",ORG_RDNMA:"서울특별시 양천구 테스트로",SCHUL_KND_SC_NM:"초등학교"}]}]},"2026-12-28");
+ mapped=api.toDataset(neis);assert.equal(core.normalizeData(mapped.kind,mapped.rows)[0].level,"초등학교");
+ const loc=core.normalizeData("schools",[{"학교ID":"test","학교명":"테스트초","학교급구분":"초등학교","소재지도로명주소":"서울특별시 양천구 테스트로","위도":"37.5","경도":"126.8","데이터기준일자":"2026-12-28"}],{source:"공공데이터포털 학교위치"});assert.equal(loc[0].lat,37.5);assert.equal(loc[0].region,"서울특별시 양천구");
+ const auction=a.projectResponse("onbid",env({items:{item:[{cltrMngNo:"X",pbctCdtnNo:"1",onbidCltrNm:"Test",lowstBidPrc:"1,000",bldSqms:84,tenantName:"omit"}]}}),"2026-12-28");
+ assert.equal(auction.rows[0].bidPriceWon,1000);assert.equal(auction.rows[0].tenantName,undefined);assert.throws(()=>api.toDataset(auction));
+ assert.throws(()=>a.projectResponse("complex_list",{response:{header:{resultCode:"30"}}},"2026-12-28"));
+ console.log("PASS: official endpoint allowlist, query validation, safe projection, complex merge, source attribution, school location, Onbid price semantics, error handling.");
+})().catch(e=>{console.error(e);process.exit(1)});
