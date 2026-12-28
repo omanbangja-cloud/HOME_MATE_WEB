@@ -1,0 +1,6 @@
+{
+  "project": "HomeMate",
+  "version": "1.0.1",
+  "deployment": "cloudflare-workers",
+  "worker": "home-mate-web"
+}
